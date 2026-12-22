@@ -172,7 +172,7 @@ Single command:
 flutter test
 ```
 
-All **50 unit & widget tests pass**. Measured coverage via `flutter test --coverage` (excluding generated `*.g.dart` / `*.freezed.dart` files):
+All **52 unit & widget tests pass**. Measured coverage via `flutter test --coverage` (excluding generated `*.g.dart` / `*.freezed.dart` files):
 
 | Layer | Covered Lines | Coverage |
 | --- | --- | --- |
@@ -204,7 +204,6 @@ Test suites cover:
 - Backoff retries run via an in-app `Timer` while foregrounded and immediately on connectivity changes/app restart (no OS-level WorkManager background job, to avoid over-engineering).
 
 ### Known Issues
-- Flutter `3.50.1` emits informational deprecation notices for `package:flutter/material.dart` (transitioning toward `package:material_ui`). Kept `package:flutter/material.dart` intentionally for compatibility with reviewers on slightly earlier Flutter `3.x` stable releases; zero warnings or errors exist.
 - Because `dummyjson.com` simulates writes without persisting them, clearing app storage resets local contacts to the server dataset.
 
 ---
