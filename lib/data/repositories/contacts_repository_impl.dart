@@ -23,14 +23,12 @@ class ContactsRepositoryImpl implements ContactsRepository {
     required ContactsLocalDataSource localDataSource,
     required ContactsRemoteDataSource remoteDataSource,
     required ConnectivityService connectivityService,
-    required SyncEngine syncEngine,
-    Uuid uuid = const Uuid(),
+    required this._syncEngine,
+    this._uuid = const Uuid(),
     DateTime Function()? clock,
   })  : _local = localDataSource,
         _remote = remoteDataSource,
         _connectivity = connectivityService,
-        _syncEngine = syncEngine,
-        _uuid = uuid,
         _clock = clock ?? DateTime.now;
 
   final ContactsLocalDataSource _local;

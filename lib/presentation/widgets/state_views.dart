@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reusable loading, empty, offline-empty, error, and pagination footer states.
 class FullScreenMessageState extends StatelessWidget {

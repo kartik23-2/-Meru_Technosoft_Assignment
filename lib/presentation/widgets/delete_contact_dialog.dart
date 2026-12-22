@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Confirmation dialog shown before optimistically deleting a contact.
 Future<bool> showDeleteContactDialog(
