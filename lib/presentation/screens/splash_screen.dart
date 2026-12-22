@@ -10,13 +10,13 @@ import '../widgets/brand_logo.dart';
 
 /// Animated brand splash screen matching the Contacts Manager identity.
 ///
-/// Choreographs the layered vector logo reveal while pre-warming the local
-/// contacts stream so the transition to the main list feels instantaneous.
+/// Waits for the first painted frame before starting the animation so cold
+/// startup shader/DB work never skips the splash reveal.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({
     super.key,
-    this.duration = const Duration(milliseconds: 2000),
-    this.holdAfterComplete = const Duration(milliseconds: 250),
+    this.duration = const Duration(milliseconds: 2200),
+    this.holdAfterComplete = const Duration(milliseconds: 650),
   });
 
   final Duration duration;
@@ -30,6 +30,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   Timer? _navigationTimer;
+  Timer? _warmupTimer;
   bool _navigated = false;
   bool _started = false;
 
@@ -52,30 +53,27 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     super.initState();
     _controller = AnimationController(vsync: this, duration: widget.duration);
 
-    _book = _interval(0.00, 0.30, Curves.easeOutBack);
-    _tab = _interval(0.14, 0.38, Curves.easeOutCubic);
-    _rings = _interval(0.14, 0.44, Curves.easeOut);
-    _person = _interval(0.24, 0.50, Curves.easeOutCubic);
-    _db = _interval(0.32, 0.62, Curves.easeOut);
+    _book = _interval(0.00, 0.28, Curves.easeOutBack);
+    _tab = _interval(0.12, 0.36, Curves.easeOutCubic);
+    _rings = _interval(0.12, 0.42, Curves.easeOut);
+    _person = _interval(0.22, 0.48, Curves.easeOutCubic);
+    _db = _interval(0.30, 0.60, Curves.easeOut);
     _shimmer = _interval(0.46, 0.78, Curves.easeInOut);
-    _badge = _interval(0.56, 0.75, Curves.easeOutBack);
+    _badge = _interval(0.56, 0.74, Curves.easeOutBack);
     _checkDraw = _interval(0.66, 0.85, Curves.easeOutCubic);
     _pulse = _interval(0.76, 1.00, Curves.easeOut);
 
-    _titleOpacity = _interval(0.44, 0.72, Curves.easeOut);
+    _titleOpacity = _interval(0.40, 0.68, Curves.easeOut);
     _titleSlide = Tween<Offset>(
-      begin: const Offset(0, 0.30),
+      begin: const Offset(0, 0.28),
       end: Offset.zero,
-    ).animate(_interval(0.44, 0.74, Curves.easeOutCubic));
+    ).animate(_interval(0.40, 0.70, Curves.easeOutCubic));
 
-    _subtitleOpacity = _interval(0.58, 0.84, Curves.easeOut);
+    _subtitleOpacity = _interval(0.54, 0.80, Curves.easeOut);
     _subtitleSlide = Tween<Offset>(
-      begin: const Offset(0, 0.35),
+      begin: const Offset(0, 0.32),
       end: Offset.zero,
-    ).animate(_interval(0.58, 0.86, Curves.easeOutCubic));
-
-    // Pre-warm the contacts controller so SQLite hydration starts during splash.
-    ref.read(contactsListControllerProvider);
+    ).animate(_interval(0.54, 0.82, Curves.easeOutCubic));
   }
 
   Animation<double> _interval(double begin, double end, Curve curve) {
@@ -93,18 +91,32 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
     final disableAnimations =
         MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (disableAnimations) {
-      _controller.value = 1.0;
-      _scheduleNavigation(const Duration(milliseconds: 200));
-    } else {
-      unawaited(
-        _controller.forward().whenComplete(() {
-          if (mounted) {
-            _scheduleNavigation(widget.holdAfterComplete);
-          }
-        }),
-      );
-    }
+
+    // Wait for the first frame to actually paint before starting the timeline.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      // Pre-warm SQLite & contacts controller slightly after frame 1 so it
+      // doesn't contend with the initial splash draw.
+      _warmupTimer = Timer(const Duration(milliseconds: 250), () {
+        if (mounted) {
+          ref.read(contactsListControllerProvider);
+        }
+      });
+
+      if (disableAnimations) {
+        _controller.value = 1.0;
+        _scheduleNavigation(const Duration(milliseconds: 350));
+      } else {
+        unawaited(
+          _controller.forward(from: 0.04).whenComplete(() {
+            if (mounted) {
+              _scheduleNavigation(widget.holdAfterComplete);
+            }
+          }),
+        );
+      }
+    });
   }
 
   void _scheduleNavigation(Duration delay) {
@@ -120,6 +132,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   void dispose() {
+    _warmupTimer?.cancel();
     _navigationTimer?.cancel();
     _controller.dispose();
     super.dispose();
@@ -131,8 +144,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     final backgroundColor =
         isDark ? const Color(0xFF0B1220) : const Color(0xFFF7F8FD);
     final glowColor = isDark
-        ? const Color(0xFF0B8AE8).withValues(alpha: 0.22)
-        : const Color(0xFF00D4FF).withValues(alpha: 0.14);
+        ? const Color(0xFF0B8AE8).withValues(alpha: 0.24)
+        : const Color(0xFF00D4FF).withValues(alpha: 0.16);
     final titleColor =
         isDark ? const Color(0xFFF1F5FF) : const Color(0xFF0D1530);
     final subtitleColor =
@@ -163,7 +176,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         BrandLogoMark(
-                          size: 168,
+                          size: 180,
                           bookProgress: _book.value,
                           tabProgress: _tab.value,
                           ringsProgress: _rings.value,
